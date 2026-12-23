@@ -18,12 +18,14 @@ import {
   Menu,
   X,
   ChevronDown,
+  Package,
 } from "lucide-react";
 
 const navigation = [
   { name: "Overview", path: "/", icon: LayoutDashboard },
   { name: "Enquiries", path: "/enquiries", icon: MessageSquareText },
   { name: "Customers", path: "/customers", icon: Users },
+  { name: "Products", path: "/products", icon: Package },
   { name: "AI Lead Analysis", path: "/leads", icon: BrainCircuit },
   { name: "Follow-ups", path: "/follow-ups", icon: CalendarClock },
   { name: "Analytics", path: "/analytics", icon: ChartNoAxesCombined },

@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { analyzeLead } from "@/lib/lead-scoring";
 import { generateResponse } from "@/lib/response-generator";
+import { analyzeLeadWithGemini } from "@/lib/ai-lead-analysis";
+import { generateAIResponse } from "@/lib/ai-response-generator";
 
 export async function POST(request: Request) {
   try {
@@ -68,13 +70,31 @@ export async function POST(request: Request) {
       throw new Error(enquiryError?.message || "Enquiry could not be saved.");
     }
 
-    // 3. Analyse lead
-    const analysis = analyzeLead({
-      quantity: Number(quantity),
-      quantity_unit,
-      customer_type: customer_type || "Other",
-      message,
-    });
+    // 3. Analyse lead using Gemini, with rule-based fallback
+    let analysis;
+    let analysisSource = "Gemini AI";
+
+    try {
+      analysis = await analyzeLeadWithGemini({
+        quantity: Number(quantity),
+        quantity_unit,
+        customer_type: customer_type || "Other",
+        message,
+        product_name,
+        company_name,
+      });
+    } catch (aiError) {
+      console.error("Gemini lead analysis failed:", aiError);
+
+      analysis = analyzeLead({
+        quantity: Number(quantity),
+        quantity_unit,
+        customer_type: customer_type || "Other",
+        message,
+      });
+
+      analysisSource = "Rule-based fallback";
+    }
 
     const { error: analysisError } = await supabaseAdmin
       .from("lead_analysis")
@@ -88,16 +108,36 @@ export async function POST(request: Request) {
         recommended_action: analysis.recommended_action,
       });
 
-    // 4. Generate personalized response draft
-    const responseDraft = generateResponse({
-      customerName: full_name,
-      companyName: company_name || "",
-      productName: product_name,
-      quantity: Number(quantity),
-      quantityUnit: quantity_unit,
-      leadCategory: analysis.lead_category,
-      recommendedAction: analysis.recommended_action,
-    });
+    // 4. Generate personalised response using Gemini
+    let responseDraft;
+    let responseSource = "Gemini AI";
+
+    try {
+      responseDraft = await generateAIResponse({
+        customerName: full_name,
+        companyName: company_name || "",
+        productName: product_name,
+        quantity: Number(quantity),
+        quantityUnit: quantity_unit,
+        leadCategory: analysis.lead_category,
+        recommendedAction: analysis.recommended_action,
+        customerMessage: message,
+      });
+    } catch (aiError) {
+      console.error("Gemini response generation failed:", aiError);
+
+      responseDraft = generateResponse({
+        customerName: full_name,
+        companyName: company_name || "",
+        productName: product_name,
+        quantity: Number(quantity),
+        quantityUnit: quantity_unit,
+        leadCategory: analysis.lead_category,
+        recommendedAction: analysis.recommended_action,
+      });
+
+      responseSource = "Template fallback";
+    }
 
     const { error: responseError } = await supabaseAdmin
       .from("automated_responses")
@@ -116,6 +156,8 @@ export async function POST(request: Request) {
       lead_score: analysis.lead_score,
       lead_category: analysis.lead_category,
       recommended_action: analysis.recommended_action,
+      analysis_source: analysisSource,
+      response_source: responseSource,
       analysis_saved: !analysisError,
       response_saved: !responseError,
       response_draft: responseDraft,
