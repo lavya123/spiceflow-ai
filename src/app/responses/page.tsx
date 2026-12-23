@@ -68,11 +68,12 @@ export default function ResponsesPage() {
     loadResponses();
   }, []);
 
+
   async function sendTestEmail(item: ResponseRecord) {
     if (sendingId) return;
 
     const confirmed = window.confirm(
-      "Send a test email to Resend's test inbox? This will not email the customer."
+      "Send a Gmail test email to your admin email address? The customer will not receive this email."
     );
 
     if (!confirmed) return;
@@ -81,7 +82,7 @@ export default function ResponsesPage() {
     setTestMessage("");
 
     try {
-      const response = await fetch("/api/responses/send-test", {
+      const response = await fetch("/api/responses/send-gmail-test", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -94,20 +95,87 @@ export default function ResponsesPage() {
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(result.message || "Unable to send test email.");
+        throw new Error(result.message || "Unable to send Gmail test email.");
       }
 
       setTestMessage(
-        "Test email accepted by Resend. Check the Resend test inbox. Customer response remains a Draft."
+        `Gmail test email accepted. Check your admin inbox (${result.test_recipient}). The customer draft remains unchanged.`
       );
     } catch (err) {
       setTestMessage(
-        err instanceof Error ? err.message : "Test email failed."
+        err instanceof Error ? err.message : "Gmail test email failed."
       );
     } finally {
       setSendingId("");
     }
   }
+
+
+  async function sendCustomerEmail(item: ResponseRecord) {
+    if (sendingId) return;
+
+    const recipient = (
+      item.recipient || item.enquiries?.customers?.email || ""
+    ).trim();
+
+    if (!recipient) {
+      setTestMessage("No customer email address is available.");
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `Send this response to the customer at ${recipient}?`
+    );
+
+    if (!confirmed) return;
+
+    setSendingId(item.id);
+    setTestMessage("");
+
+    try {
+      const response = await fetch(
+        "/api/responses/send-gmail-customer",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ responseId: item.id }),
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "Unable to send customer email.");
+      }
+
+      const updated = {
+        ...item,
+        status: "Sent",
+        sent_at: new Date().toISOString(),
+      };
+
+      setResponses((previous) =>
+        previous.map((response) =>
+          response.id === item.id ? updated : response
+        )
+      );
+
+      setSelected((previous) =>
+        previous?.id === item.id ? updated : previous
+      );
+
+      setTestMessage(`Email accepted by Gmail for ${result.recipient}.`);
+    } catch (err) {
+      setTestMessage(
+        err instanceof Error ? err.message : "Customer email failed."
+      );
+    } finally {
+      setSendingId("");
+    }
+  }
+
 
   const filteredResponses = useMemo(() => {
     const term = search.toLowerCase().trim();
@@ -316,6 +384,20 @@ export default function ResponsesPage() {
                         : "Send Test Email"}
                     </button>
                   )}
+                  {canTestSend && (
+                    <button
+                      onClick={() => sendCustomerEmail(item)}
+                      disabled={
+                        sendingId !== "" ||
+                        !(item.recipient || customer?.email)
+                      }
+                      className="rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {sendingId === item.id
+                        ? "Sending to Customer..."
+                        : "Send to Customer"}
+                    </button>
+                  )}
                 </div>
               </article>
             );
@@ -383,7 +465,11 @@ export default function ResponsesPage() {
               </div>
 
               <p className="text-xs text-gray-400">
-                This is a saved draft. It has not been sent to the customer.
+                {selected.status === "Sent"
+                  ? "This response has been sent to the customer successfully."
+                  : selected.status === "Failed"
+                    ? "Email sending failed. Check Email Activity for details."
+                    : "This is a saved draft. It has not been sent to the customer."}
               </p>
 
               {selected.status === "Draft" &&
@@ -396,6 +482,21 @@ export default function ResponsesPage() {
                     {sendingId === selected.id
                       ? "Sending Test..."
                       : "Send Test Email"}
+                  </button>
+                )}
+              {selected.status === "Draft" &&
+                selected.channel === "Email" && (
+                  <button
+                    onClick={() => sendCustomerEmail(selected)}
+                    disabled={
+                      sendingId !== "" ||
+                      !(selected.recipient || selected.enquiries?.customers?.email)
+                    }
+                    className="rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+                  >
+                    {sendingId === selected.id
+                      ? "Sending to Customer..."
+                      : "Send to Customer"}
                   </button>
                 )}
             </div>

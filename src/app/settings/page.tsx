@@ -3,7 +3,6 @@
 
 import { useEffect, useState } from "react";
 import {
-  Settings,
   Building2,
   Bell,
   Mail,
@@ -286,6 +285,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
+        {/* Gmail Configuration */}
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div className="mb-5 flex items-center gap-3">
             <div className="rounded-xl bg-blue-50 p-3 text-blue-700">
@@ -297,34 +297,43 @@ export default function SettingsPage() {
                 Email Configuration
               </h2>
               <p className="text-sm text-slate-500">
-                Current email integration information.
+                Gmail integration information.
               </p>
             </div>
           </div>
 
-          <div className="rounded-xl bg-slate-50 p-4">
+          <div className="rounded-xl bg-slate-50 p-4 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-slate-600">
                 Email Provider
               </span>
               <span className="font-semibold text-slate-900">
-                Resend
+                Gmail API
               </span>
             </div>
 
-            <div className="mt-4 flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm text-slate-600">
+                Connected Account
+              </span>
+              <span className="text-sm font-semibold text-emerald-700">
+                spiceflowproject@gmail.com
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-slate-600">
                 Integration
               </span>
               <span className="text-sm font-semibold text-emerald-700">
-                Test integration configured
+                Test email verified
               </span>
             </div>
 
-            <p className="mt-4 text-xs text-slate-500">
-              Test emails currently use Resend's test recipient.
-              Real customer sending requires a verified sender domain
-              and a properly secured sending workflow.
+            <p className="text-xs text-slate-500">
+              Gmail API is connected. Test emails have been delivered
+              successfully. Customer email sending remains restricted
+              until the production safeguards are completed.
             </p>
           </div>
         </section>
@@ -363,7 +372,7 @@ export default function SettingsPage() {
             <div className="flex justify-between gap-3">
               <span className="text-slate-500">Email provider</span>
               <span className="font-semibold text-slate-800">
-                Resend
+                Gmail API
               </span>
             </div>
 

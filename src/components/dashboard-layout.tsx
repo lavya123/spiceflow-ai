@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 
 const navigation = [
-  { name: "Overview", path: "/", icon: LayoutDashboard },
+  { name: "Overview", path: "/dashboard", icon: LayoutDashboard },
   { name: "Enquiries", path: "/enquiries", icon: MessageSquareText },
   { name: "Customers", path: "/customers", icon: Users },
   { name: "Products", path: "/products", icon: Package },
@@ -50,6 +50,13 @@ export default function DashboardLayout({
     setMobileMenu(false);
     router.push(path);
   }
+  if (
+  pathname === "/" ||
+  pathname === "/new-enquiry" ||
+  pathname === "/login"
+) {
+  return <>{children}</>;
+}
 
   return (
     <div className="min-h-screen bg-[#f7f9f7]">

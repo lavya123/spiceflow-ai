@@ -399,6 +399,7 @@ export default function NewEnquiryPage() {
                 </label>
 
                 <textarea
+                  required
                   name="message"
                   value={form.message}
                   onChange={handleChange}

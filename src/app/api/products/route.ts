@@ -1,11 +1,50 @@
 
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+async function verifyAdmin() {
+  const supabase = await createSupabaseServerClient();
+
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+
+  if (error || !user) {
+    return {
+      authorized: false,
+      status: 401,
+      message: "Unauthorized. Please log in.",
+    };
+  }
+
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const userEmail = user.email?.trim().toLowerCase();
+
+  if (!adminEmail || !userEmail || userEmail !== adminEmail) {
+    return {
+      authorized: false,
+      status: 403,
+      message: "Forbidden. Admin access required.",
+    };
+  }
+
+  return { authorized: true, status: 200, message: "" };
+}
 
 // GET: Retrieve all products
-
 export async function GET(request: Request) {
   try {
+    const auth = await verifyAdmin();
+
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.message },
+        { status: auth.status }
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const activeOnly = searchParams.get("active") === "true";
 
@@ -39,10 +78,18 @@ export async function GET(request: Request) {
   }
 }
 
-
 // POST: Add a new product
 export async function POST(request: Request) {
   try {
+    const auth = await verifyAdmin();
+
+    if (!auth.authorized) {
+      return NextResponse.json(
+        { success: false, message: auth.message },
+        { status: auth.status }
+      );
+    }
+
     const body = await request.json();
 
     const {
@@ -119,7 +166,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         success: false,
-        message: "Unable to add product. Check whether the product already exists.",
+        message:
+          "Unable to add product. Check whether the product already exists.",
       },
       { status: 500 }
     );
