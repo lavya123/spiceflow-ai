@@ -44,7 +44,7 @@ export default function NewEnquiryPage() {
       try {
         setProductsError("");
 
-        const response = await fetch("/api/products?active=true");
+        const response = await fetch("/api/public/products");
         const result = await response.json();
 
         if (!response.ok || !result.success) {
